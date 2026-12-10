@@ -798,7 +798,7 @@ const km=m=>m<1000?AR(Math.round(m))+' م':AR(Math.round(m/1000))+' كم';
 const shrines=()=>{const on=ls('ahdak_loc')==='1';const list=PLACES.map(p=>Object.assign({d:pos?dist(pos.lat,pos.lon,p.lat,p.lon):null},p));if(pos)list.sort((a,b)=>a.d-b.d);
  vw2(`<h3>المزارات والبقاع المقدسة</h3><div class="card" style="margin:10px 0 0">${on?`<b>الموقع مفعّل</b><div class="note" style="margin-top:4px">${pos?'القائمة مرتّبة حسب قربها منك.':'جارٍ تحديد موقعك…'}</div><button class="btn ghost" style="width:100%;margin-top:8px" data-loc="off">إيقاف الموقع</button>`:`<b>نبّهني عند وصولي إلى مزار</b><div class="note" style="margin-top:4px">يُستعمل موقعك داخل جهازك فقط ولا يُرسل إلى أي جهة. يعمل التنبيه عندما يكون التطبيق مفتوحاً أو عند فتحه.</div><button class="btn" style="width:100%;margin-top:8px" data-loc="on">تفعيل الموقع</button>`}</div>
  ${list.map(p=>`<div class="item" style="cursor:pointer" data-place="${p.k}" onclick=""><div style="flex:1">${p.n}${p.d!==null?`<span>${here===p.k?'أنت هنا الآن':'على بعد '+km(p.d)}</span>`:''}</div></div>`).join('')}<div class="note">الإحداثيات من خرائط OpenStreetMap.</div>`)};
-const placeView=k=>{const p=place(k);if(!p)return;vw2(`<button class="btn ghost" data-open="shrines">← المزارات</button><h3 style="margin-top:10px">${p.n}</h3>${NOTE[k]?`<div class="note">${NOTE[k]}</div>`:''}${MAP[k].map(z=>{const lib=z.startsWith('lib:'),id=lib?z.slice(4):z,t=lib?(LIB[id]&&LIB[id].t):(ZIY[id]&&ZIY[id].t);return t?`<div class="item" style="cursor:pointer" data-zy="${z}" data-from="${k}" onclick=""><div>${esc(t)}</div></div>`:''}).join('')}`);top0()};
+const placeView=k=>{const p=place(k);if(!p)return;vw2(`<button class="btn ghost" data-open="shrines">← المزارات</button><h3 style="margin-top:10px">${p.n}</h3>${NOTE[k]?`<div class="note">${NOTE[k]}</div>`:''}<div style="margin-top:10px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000"><iframe title="خريطة ${p.n}" loading="lazy" src="https://maps.google.com/maps?q=${p.lat},${p.lon}&z=17&t=k&hl=ar&output=embed" style="display:block;width:100%;height:240px;border:0"></iframe></div><div style="display:flex;gap:8px;margin-top:8px"><a class="btn" style="flex:1;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://earth.google.com/web/search/${p.lat},${p.lon}">كوكل إيرث</a><a class="btn ghost" style="flex:1;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}">الاتجاهات</a></div>${MAP[k].map(z=>{const lib=z.startsWith('lib:'),id=lib?z.slice(4):z,t=lib?(LIB[id]&&LIB[id].t):(ZIY[id]&&ZIY[id].t);return t?`<div class="item" style="cursor:pointer" data-zy="${z}" data-from="${k}" onclick=""><div>${esc(t)}</div></div>`:''}).join('')}`);top0()};
 let zyCur=null;
 const zyView=(id,from)=>{const z=ZIY[id];if(!z)return;zyCur=id;vw2(`<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-place="${from}">← رجوع</button><button class="btn ghost" data-zz="-2" data-id="${id}" data-from="${from}">A−</button><button class="btn ghost" data-zz="2" data-id="${id}" data-from="${from}">A+</button><button class="btn ghost" data-zshare="${id}">مشاركة</button></div><h3 style="margin-top:12px;font-size:20px">${z.t}</h3><div style="--rjs:${size()}px">${z.p.map(x=>`<div class="${x.h?'rj-h':x.d?'rj-d':'rj-p'}">${esc(x.t)}</div>`).join('')}</div><div class="note">${ZSRC} (ص ${AR(z.a)}–${AR(z.b)})</div>`);top0()};
 
@@ -815,6 +815,56 @@ const locate=async(manual)=>{if(busy||ls('ahdak_loc')!=='1')return;busy=true;try
 if(ls('ahdak_loc')==='1')setTimeout(()=>locate(false),4000);
 setInterval(()=>{if(!document.hidden)locate(false)},180000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)locate(false)});
+
+/* ---- طلب إذن الإشعارات والموقع معاً ---- */
+const notifAsk=()=>{if(LN)return LN.requestPermissions().then(r=>{NP=mapP(r.display)});if(typeof Notification!=='undefined')return Notification.requestPermission();return Promise.resolve()};
+NB.intro=function(){vw2(`<div style="text-align:center"><h3>الإشعارات والموقع</h3><p style="line-height:2;margin-top:8px">لتصلك تذكيرات دعاء العهد والزيارة، وتنبيه عند وصولك قرب مزار مع الزيارات الخاصة به.</p><p class="note">موقعك يُقارَن بمواقع المزارات داخل جهازك، ولا يرسله التطبيق إلى أحد. سيطلب النظام الإذنين، ويمكنك الرفض ويبقى التطبيق يعمل.</p><button class="btn" style="width:100%;margin-top:10px" data-allow="1">تفعيل الإشعارات والموقع</button><button class="btn ghost" style="width:100%;margin-top:8px" data-later="1">ليس الآن</button></div>`)};
+NB.auto=function(){const run=()=>{const needN=perm()==='default',needL=ls('ahdak_loc')===null||ls('ahdak_loc')===undefined;if(!needN&&!needL)return;const go=()=>{const sp=$('splash');if(sp&&!sp.classList.contains('out')){setTimeout(go,500);return}NB.intro()};go()};LN?LN.checkPermissions().then(r=>{NP=mapP(r.display);run()}).catch(run):run()};
+const allowAll=()=>{ls('ahdak_ni','1');ls('ahdak_loc','1');const done=()=>{$('sheet').classList.remove('show');NB.sched();locate(true);if(perm()==='unsupported')IOSMSG()};notifAsk().then(done,done)};
+document.addEventListener('click',e=>{if(e.target.closest('[data-allow]'))allowAll();else if(e.target.closest('[data-later]')){ls('ahdak_ni','1');ls('ahdak_loc','0');$('sheet').classList.remove('show')}});
+
+/* ---- صورة الإشراقة (تصميم جديد، النص كاملاً دون قص) ---- */
+const TPL={night:{n:'ليل ذهبي',bg:['#1B2A55','#0A1022'],ink:'#FFF8E7',gold:'#E3C16F',soft:'rgba(227,193,111,.10)',dim:'#C9D2EA'},
+ paper:{n:'ورق مذهّب',bg:['#FFF9EA','#F1E3C2'],ink:'#2E2208',gold:'#9C741C',soft:'rgba(156,116,28,.10)',dim:'#6B5523'},
+ emerald:{n:'زمردي',bg:['#0F5A43','#05241B'],ink:'#F4FFF9',gold:'#D9BD6A',soft:'rgba(217,189,106,.10)',dim:'#BFE3D3'}};
+const SIZES={square:['مربع',1080,1080],post:['عمودي',1080,1350],story:['قصة',1080,1920]};
+let tpl='night',sz='post',seq=0;
+const wrap=(x,t,mw)=>{const L=[];let cu='';t.replace(/\s+/g,' ').trim().split(' ').forEach(w=>{const u=cu?cu+' '+w:w;if(x.measureText(u).width>mw&&cu){L.push(cu);cu=w}else cu=u});if(cu)L.push(cu);return L};
+const star8=(x,cx,cy,r)=>{x.beginPath();for(let k=0;k<16;k++){const rr=k%2?r*.72:r,a=k*Math.PI/8;x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a))}x.closePath()};
+const divider=(x,cx,y,c)=>{x.fillStyle=c;x.strokeStyle=c;x.lineWidth=2;x.beginPath();x.moveTo(cx-190,y);x.lineTo(cx-30,y);x.moveTo(cx+30,y);x.lineTo(cx+190,y);x.stroke();star8(x,cx,y,15);x.fill()};
+const ishDraw=async()=>{const my=++seq,e=ishToday(),T=TPL[tpl],W=SIZES[sz][1];let H=SIZES[sz][2];
+ try{await Promise.all([document.fonts.load('40px Amiri','ا'),document.fonts.load('700 40px Tajawal','ا')])}catch(err){}
+ const logo=new Image();logo.src=document.querySelector('header img').src;await new Promise(r=>{if(logo.complete)r();else{logo.onload=r;logo.onerror=r}});
+ const c=document.createElement('canvas'),x=c.getContext('2d');x.direction='rtl';
+ const mw=W-230,HEAD=400,FOOT=250;let fs=54,L,S,need;
+ const src=e.s+(e.g?' · '+e.g:'');
+ for(;;){x.font=fs+'px Amiri';L=wrap(x,e.t,mw);x.font='26px Tajawal';S=wrap(x,src,mw);need=L.length*fs*1.85+S.length*42+90;if(need<=H-HEAD-FOOT||fs<=32)break;fs-=2}
+ if(need>H-HEAD-FOOT)H=Math.ceil(need+HEAD+FOOT);
+ c.width=W;c.height=H;x.direction='rtl';x.textAlign='center';x.textBaseline='alphabetic';
+ const g=x.createRadialGradient(W/2,H*.32,60,W/2,H*.5,Math.max(W,H)*.75);g.addColorStop(0,T.bg[0]);g.addColorStop(1,T.bg[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.strokeStyle=T.soft;x.lineWidth=2;for(let yy=0;yy<=H+120;yy+=135)for(let xx=0;xx<=W+120;xx+=135){star8(x,xx,yy,52);x.stroke()}
+ /* إطار بعقد محرابي */
+ const m=46,arch=250;x.strokeStyle=T.gold;
+ const frame2=(i,lw)=>{x.lineWidth=lw;x.beginPath();x.moveTo(m+i,H-m-i);x.lineTo(m+i,arch);x.bezierCurveTo(m+i,120,W*.30,150,W/2,m+i);x.bezierCurveTo(W*.70,150,W-m-i,120,W-m-i,arch);x.lineTo(W-m-i,H-m-i);x.closePath();x.stroke()};
+ frame2(0,5);frame2(16,1.5);
+ x.save();x.beginPath();x.arc(W/2,178,72,0,Math.PI*2);x.clip();try{x.drawImage(logo,W/2-72,106,144,144)}catch(err){}x.restore();
+ x.beginPath();x.arc(W/2,178,80,0,Math.PI*2);x.lineWidth=3;x.stroke();
+ x.fillStyle=T.gold;x.font='700 58px "Reem Kufi",Tajawal';x.fillText('إشراقة اليوم',W/2,330);
+ x.fillStyle=T.dim;x.font='28px Tajawal';let h='';try{h=dates().h}catch(err){}x.fillText(h,W/2,376);
+ const body=L.length*fs*1.85+S.length*42+90,space=H-HEAD-FOOT;let y=HEAD+Math.max(0,(space-body)/2)+fs;
+ x.fillStyle=T.ink;x.font=fs+'px Amiri';L.forEach(l=>{x.fillText(l,W/2,y);y+=fs*1.85});
+ divider(x,W/2,y-fs*.4,T.gold);y+=52;
+ x.fillStyle=T.dim;x.font='26px Tajawal';S.forEach(l=>{x.fillText(l,W/2,y);y+=42});
+ x.fillStyle=T.gold;x.font='700 36px "Reem Kufi",Tajawal';x.fillText('تطبيق عهدك',W/2,H-136);
+ x.fillStyle=T.dim;x.font='24px Tajawal';x.direction='ltr';x.fillText('t.me/almnadhri',W/2,H-94);
+ if(my!==seq||!$('pv'))return;
+ const u=c.toDataURL('image/png');
+ $('pv').innerHTML=`<img src="${u}" alt="صورة الإشراقة" style="max-width:100%;max-height:52vh;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)"><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1" id="ishshare">مشاركة</button><a class="btn ghost" style="flex:1;text-decoration:none;text-align:center" download="ahdak-ishraqa.png" href="${u}">حفظ</a></div>`;
+ $('ishshare').onclick=()=>c.toBlob(b=>{const f=new File([b],'ahdak-ishraqa.png',{type:'image/png'});if(IMGSHARE(b,f,'ahdak-ishraqa.png'))return;if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else toast('المشاركة المباشرة غير مدعومة في هذا المتصفح؛ استعمل «حفظ».')})};
+const ishUI=()=>{const chips=(o,cur,attr,label)=>`<div style="display:flex;gap:6px;margin-top:8px">${Object.keys(o).map(k=>`<button class="btn ${k===cur?'':'ghost'}" style="flex:1;padding:8px 4px;font-size:13px" ${attr}="${k}">${label(o[k])}</button>`).join('')}</div>`;
+ view(`<h3>مشاركة الإشراقة</h3>${chips(TPL,tpl,'data-tpl',v=>v.n)}${chips(SIZES,sz,'data-sz',v=>v[0])}<div id="pv" style="margin-top:12px;text-align:center"><div class="note">جارٍ تجهيز الصورة…</div></div>`);ishDraw()};
+window.shareUI=ishUI;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tpl]'),s=e.target.closest('[data-sz]');if(t){tpl=t.dataset.tpl;ishUI()}else if(s){sz=s.dataset.sz;ishUI()}});
 
 /* ---- جواب السؤال المهدوي داخل التطبيق ---- */
 const isSheikh=u=>/^https:\/\/(www\.)?sh-alsagheer\.com\//.test(u);
